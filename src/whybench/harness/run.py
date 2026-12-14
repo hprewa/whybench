@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-BUILTIN = ("always_nothing", "biggest_contributor", "stat_scan", "careful_scan", "model_sql")
+BUILTIN = ("always_nothing", "biggest_contributor", "stat_scan", "careful_scan", "riskloc", "model_sql")
 
 
 class LimitExceeded(Exception):
