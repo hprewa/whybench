@@ -55,8 +55,11 @@ def cmd_run(args):
     name = args.name or (Path(args.system).stem if args.system else "command")
     out = Path(args.out) / name
     record = run(tasks, out, system=args.system, command=args.command, name=name,
-                 repeats=args.repeats, progress=_progress)
-    print(f"{record['n_tasks']} tasks x {args.repeats} run(s) written to {out}")
+                 repeats=args.repeats, progress=_progress,
+                 stop_after_errors=args.stop_after_errors, shuffle=args.shuffle)
+    if record.get("stopped_early"):
+        print(f"\nStopped early: {record['stopped_early']}")
+    print(f"{record['tasks_run']} of {record['n_tasks']} tasks x {args.repeats} run(s) written to {out}")
 
 
 def cmd_score(args):
@@ -159,6 +162,11 @@ def main(argv=None):
     r.add_argument("--tasks", default="tasks")
     r.add_argument("--out", default="runs")
     r.add_argument("--repeats", type=int, default=1)
+    r.add_argument("--stop-after-errors", type=int, metavar="N",
+                   help="stop the run after N errors in a row, for example when paid credit runs out")
+    r.add_argument("--shuffle", metavar="SEED",
+                   help="run the tasks in a seeded random order, so a run stopped early still "
+                        "covers every domain")
     r.set_defaults(fn=cmd_run)
 
     s = sub.add_parser("score", help="grade one or more runs and write the report")
