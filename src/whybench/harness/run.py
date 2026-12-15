@@ -100,6 +100,8 @@ def _solve_command(command, task):
     answer = json.loads(proc.stdout)
     if isinstance(answer, dict) and isinstance(answer.get("usage"), dict):
         task.report_usage(**answer.pop("usage"))
+    if isinstance(answer, dict) and isinstance(answer.get("info"), dict):
+        task.report_info(**answer.pop("info"))
     return answer
 
 
