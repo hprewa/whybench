@@ -94,6 +94,20 @@ class GeminiLoop(unittest.TestCase):
         self.assertEqual(answer["verdict"], "nothing_unusual")
         self.assertEqual(sent[1]["messages"][-1], {"role": "user", "content": model_sql.NUDGE})
 
+    def test_openai_models_use_openai_endpoint_and_key(self):
+        sent = []
+
+        def fake_post(url, key, body):
+            sent.append((url, key))
+            return reply(call("submit_answer", {"verdict": "nothing_unusual", "explanation": "x"}, "c1"))
+
+        env = {"WHYBENCH_MODEL": "gpt-test", "WHYBENCH_EFFORT": "medium", "OPENAI_API_KEY": "ok"}
+        task = FakeTask()
+        with mock.patch.dict(os.environ, env), mock.patch.object(model_sql, "_post", fake_post):
+            model_sql.solve(task)
+        self.assertEqual(sent, [("https://api.openai.com/v1/chat/completions", "ok")])
+        self.assertEqual(task.info["provider"], "openai")
+
     def test_tools_are_the_same_as_for_claude(self):
         names = [t["function"]["name"] for t in model_sql.OPENAI_TOOLS]
         self.assertEqual(names, [t["name"] for t in model_sql.TOOLS])
