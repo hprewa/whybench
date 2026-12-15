@@ -123,6 +123,9 @@ def cmd_stage(args):
     try:
         if args.seed_file:
             seed = Path(args.seed_file).read_text(encoding="utf-8").strip()
+            if not seed:
+                sys.exit(f"{args.seed_file} is empty. Save the seed in it on one line, then run "
+                         "this again.")
             pin_path = Path(args.results) / args.split / "TASKSET.json"
             pin = json.loads(pin_path.read_text(encoding="utf-8")) if pin_path.exists() else {}
             n = args.n or pin.get("n_tasks")
