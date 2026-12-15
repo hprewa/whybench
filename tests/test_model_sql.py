@@ -132,6 +132,13 @@ class GeminiLoop(unittest.TestCase):
         self.assertEqual(task.usage["cached_input_tokens"], 7)
         self.assertEqual(task.info["config_sha256"], model_sql.CONFIG_SHA256)
 
+    def test_settings_are_frozen(self):
+        # If this fails, the prompt, tools or a limit changed. That invalidates comparison with
+        # every published run: only update FROZEN_CONFIG_SHA256 as a deliberate new method version.
+        self.assertEqual(model_sql.CONFIG_SHA256, model_sql.FROZEN_CONFIG_SHA256)
+        self.assertEqual((model_sql.MAX_ROWS, model_sql.MAX_CELL, model_sql.MAX_INPUT_TOKENS,
+                          model_sql.MAX_TURNS), (200, 80, 400_000, 40))
+
     def test_query_results_are_capped(self):
         task = FakeTask()
         task.db = FakeDB(rows=[("x" * 200,)] * (model_sql.MAX_ROWS + 10))
