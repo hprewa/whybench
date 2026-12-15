@@ -10,13 +10,14 @@ from whybench.adapters import model_sql
 class FakeDB:
     columns = []
 
-    def __init__(self):
+    def __init__(self, rows=None):
         self.seen = []
+        self.rows = rows or [(42,)]
 
     def execute(self, sql):
         self.seen.append(sql)
         self.columns = ["n"]
-        return [(42,)]
+        return self.rows
 
 
 class FakeTask:
@@ -42,9 +43,11 @@ def call(name, args, call_id):
             "function": {"name": name, "arguments": json.dumps(args)}}
 
 
-def reply(*calls, content=None):
-    return {"model": "gemini-test-001", "usage": {"prompt_tokens": 10, "completion_tokens": 5,
-                                                  "total_tokens": 15},
+def reply(*calls, content=None, prompt_tokens=10, cached=0):
+    return {"model": "gemini-test-001",
+            "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": 5,
+                      "total_tokens": prompt_tokens + 5,
+                      "prompt_tokens_details": {"cached_tokens": cached}},
             "choices": [{"finish_reason": "tool_calls" if calls else "stop",
                          "message": {"role": "assistant", "content": content,
                                      "tool_calls": list(calls) or None}}]}
@@ -82,7 +85,8 @@ class GeminiLoop(unittest.TestCase):
         self.assertIn("42", tool_reply["content"])
         self.assertEqual(sent[0]["reasoning_effort"], "high")
         self.assertEqual(sent[0]["messages"][0], {"role": "system", "content": model_sql.SYSTEM})
-        self.assertEqual(task.usage, {"tokens": 30, "input_tokens": 20, "output_tokens": 10})
+        self.assertEqual(task.usage, {"tokens": 30, "input_tokens": 20, "cached_input_tokens": 0,
+                                      "output_tokens": 10})
         self.assertEqual(task.info["model"], "gemini-test-001")
         self.assertEqual(task.info["provider"], "google")
 
@@ -107,6 +111,37 @@ class GeminiLoop(unittest.TestCase):
             model_sql.solve(task)
         self.assertEqual(sent, [("https://api.openai.com/v1/chat/completions", "ok")])
         self.assertEqual(task.info["provider"], "openai")
+
+    def test_budget_reached_asks_for_an_answer_then_gives_up(self):
+        big = model_sql.MAX_INPUT_TOKENS
+        answer, task, sent = self.run_script([
+            reply(call("run_sql", {"sql": "SELECT 1"}, "c1"), prompt_tokens=big),
+            reply(call("submit_answer", {"verdict": "nothing_unusual", "explanation": "x"}, "c2")),
+        ])
+        self.assertEqual(answer["verdict"], "nothing_unusual")
+        self.assertEqual(sent[1]["messages"][-1], {"role": "user", "content": model_sql.BUDGET})
+        self.assertTrue(task.info["hit_token_budget"])
+        with self.assertRaises(RuntimeError):
+            self.run_script([
+                reply(call("run_sql", {"sql": "SELECT 1"}, "c1"), prompt_tokens=big),
+                reply(call("run_sql", {"sql": "SELECT 2"}, "c2")),
+            ])
+
+    def test_cached_tokens_and_config_are_recorded(self):
+        _, task, _ = self.run_script([reply(call("submit_answer", SUBMIT, "c1"), cached=7)])
+        self.assertEqual(task.usage["cached_input_tokens"], 7)
+        self.assertEqual(task.info["config_sha256"], model_sql.CONFIG_SHA256)
+
+    def test_query_results_are_capped(self):
+        task = FakeTask()
+        task.db = FakeDB(rows=[("x" * 200,)] * (model_sql.MAX_ROWS + 10))
+        text, failed = model_sql._run_sql(task, "SELECT n")
+        body, note = text.split("\n", 1)
+        rows = json.loads(body)["rows"]
+        self.assertFalse(failed)
+        self.assertEqual(len(rows), model_sql.MAX_ROWS)
+        self.assertEqual(len(rows[0][0]), model_sql.MAX_CELL + 1)
+        self.assertIn(f"{model_sql.MAX_ROWS + 10} rows", note)
 
     def test_tools_are_the_same_as_for_claude(self):
         names = [t["function"]["name"] for t in model_sql.OPENAI_TOOLS]

@@ -126,6 +126,18 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(json.loads((out / "run.json").read_text())["shuffle"], "s")
         self.assertEqual(score_run(out)["scores"]["invalid_answers"]["value"], 0.0)
 
+    def test_parallel_workers_give_the_same_answers(self):
+        answers = {}
+        for workers in (1, 4):
+            out = self.root / "runs" / f"stat_scan_w{workers}"
+            record = run(self.tasks, out, system="stat_scan", repeats=2, workers=workers)
+            self.assertEqual(record["tasks_run"], 20)
+            answers[workers] = sorted(
+                (r["task_id"], r["repeat"], json.dumps(r["answer"], sort_keys=True))
+                for r in map(json.loads, (out / "answers.jsonl").read_text().splitlines()))
+        self.assertEqual(len(answers[1]), 40)
+        self.assertEqual(answers[1], answers[4])
+
     def test_manifest_matches_files_and_detects_tampering(self):
         from whybench.generators.build import verify_split
         root = self.root / "tasks" / "dev"

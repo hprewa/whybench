@@ -13,9 +13,11 @@ only comparable if every one is made the same way.
 
 ## Rules that never bend
 
-- **Never change the prompt or the tools** in `src/whybench/adapters/model_sql.py` (`SYSTEM`,
-  `TOOLS`) for a model, and never tune them against any model's results. A change makes a new
-  benchmark version and every published model run has to be redone.
+- **Never change the prompt, the tools or the limits** in `src/whybench/adapters/model_sql.py`
+  (`SYSTEM`, `TOOLS`, `MAX_ROWS`, `MAX_CELL`, `MAX_INPUT_TOKENS`, `MAX_TURNS`) for a model, and
+  never tune them against any model's results. Each answer records their hash as
+  `config_sha256`; runs are compared only when it matches. A change means every published model
+  run has to be redone.
 - **Never re-pin the task set.** If `whybench model-run` says the task set does not match
   `results/<split>/TASKSET.json`, regenerate it with `whybench generate --split <split>`.
 - **Never overwrite or edit a published run** in `results/`. A new attempt gets a new `--name`.
@@ -41,7 +43,18 @@ the Default environment. The proxy injects it; the code sees only the placeholde
   paste the key. If they paste one anyway, do not use it: tell them to revoke it and use the form.
 - If the host is not reachable, propose adding it to the whybench environment.
 
-## 2. Choose the exact model
+## 2. Choose the split
+
+| Split | Size | When |
+| --- | --- | --- |
+| `post` | 140 tasks, 28 quiet weeks | Every routine results post. **3 repeats.** The default |
+| `test` | 300 tasks, private truth | Launch and major releases only. Truth is held outside the repo |
+| `dev` | 60 tasks | Harness testing with a cheap model (Flash-Lite), never for published numbers |
+
+Generate a missing split with `whybench generate --split <split>` (post: about 2 minutes). Never
+pass `--seed` for dev or post.
+
+## 3. Choose the exact model
 
 - List the provider's current models (for Google:
   `GET https://generativelanguage.googleapis.com/v1beta/openai/models`) and confirm the exact id
@@ -49,31 +62,33 @@ the Default environment. The proxy injects it; the code sees only the placeholde
   `*-latest`, which can change under a published result.
 - Effort: `medium` unless the user says otherwise. Use the same effort across models in one
   comparison. Gemini and OpenAI take low, medium or high; xhigh and max are sent as high.
-- A one-word test call confirms the key works and shows the model id the API reports. A free-tier
-  key may have zero quota for Pro models ("limit: 0"): the user must turn on billing.
+- A one-word test call confirms the key works and shows the model id the API reports. Read any
+  429 in full: `free_tier` with "limit: 0" means the key's project is on the free tier, so its
+  billing (or free-trial credit) is not linked; the user must link it in AI Studio. A run on the
+  free tier would also hit low rate limits and different data terms: do not publish one.
 
-## 3. Price it with a trial
+## 4. Price it with a trial
 
 ```bash
 whybench generate --split dev        # if tasks/dev is missing; takes about a minute
-GEMINI_API_KEY=proxy-injected whybench model-run --model <id> --effort medium --trial 3 \
-  --price-in <USD per M input> --price-out <USD per M output>
+GEMINI_API_KEY=proxy-injected whybench model-run --split post --model <id> --effort medium \
+  --trial 6 --price-in <USD/M input> --price-out <USD/M output> --price-cached <USD/M cached>
 ```
 
 - Get the prices from the provider's price page, or ask the user. Do not guess them; without
-  them, report tokens only.
+  them, report tokens only. Without `--price-cached`, cached input is costed at the full price.
 - The trial runs the first 3 tasks of the full run's order into `runs/trials/` (not published)
   and projects the full run's tokens and cost. Tell the user the projection and their credit or
   budget before the full run, and agree the number of repeats: the plan asks for 5; fewer must
   be stated wherever the result is quoted.
 
-## 4. Run it
+## 5. Run it
 
 Run in the background, with results pushed as they arrive so a lost session loses nothing:
 
 ```bash
-GEMINI_API_KEY=proxy-injected whybench model-run --model <id> --effort medium --repeats <n> \
-  --price-in <x> --price-out <y>
+GEMINI_API_KEY=proxy-injected whybench model-run --split post --model <id> --effort medium \
+  --repeats 3 --workers 4 --price-in <x> --price-out <y> --price-cached <z>
 ```
 
 Alongside it, a background loop that commits and pushes
@@ -84,9 +99,12 @@ the end. Commit only that folder, with the attribution lines the session require
 - If credit runs out, the run stops after 3 errors in a row and keeps every finished answer; the
   failed calls go to `dropped.jsonl` and are not scored. That is a complete, publishable partial
   run: do not restart it under the same name.
-- Answers are slow (typically 20 s to 2 min each). Do not interrupt a run that is merely slow.
+- Answers are slow (typically 20 s to 2 min each); `--workers 4` runs four at once. Lower it if
+  the provider returns rate-limit errors. Do not interrupt a run that is merely slow.
+- Check `hit_token_budget` in the summary: a model that often hits the budget is being cut off,
+  and that belongs in the write-up.
 
-## 5. Publish
+## 6. Publish
 
 When the run ends, the command has already written `results.json`, `report.html`,
 `comparison.md`, `cost.json` (if prices were given) and rebuilt `LEADERBOARD.md`.
