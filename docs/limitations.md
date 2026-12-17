@@ -1,5 +1,8 @@
 # Known limitations
 
+Which parts a person has verified by hand, and which not yet, is in
+[verification.md](verification.md).
+
 What whybench v0.1 does not do well, and what that means for its scores. Figures are from the
 60-task synthetic dev split (set hash `578a73bf…`) unless stated.
 
