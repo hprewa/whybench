@@ -70,11 +70,11 @@ maintainer fills it for the rest.
 
 | Component | Files | Built with AI? | Read by a person | Tested by hand | Automated checks |
 | --- | --- | --- | --- | --- | --- |
-| Harness: read-only data, limits, repeats, resume | `harness/run.py` | | | | `test_end_to_end`, `test_preflight` |
-| Staging without truth, canaries | `harness/run.py`, `agents.py`, `generators/build.py` | yes | | | `test_leakage`, `test_agents` |
+| Harness: read-only data, limits, repeats, resume | `harness/run.py` | | | | `test_end_to_end` |
+| Staging without truth, canaries | `harness/stage.py`, `generators/build.py`, `canary.py` | yes | | | `test_leakage` |
 | Traces and summary table | `grader/traces.py` | yes | | | `test_traces` |
 | `model_sql` prompt, tools and limits | `adapters/model_sql.py` | | | | `test_model_sql` (frozen settings, caps) |
-| Agent-product wrappers and transcript checks | `agents.py`, `preflight.py` | | | | `test_agents`, `test_preflight` |
+| Agent products: runner, settings, pre-flight, leak scan | `products/` | yes | | | `test_products` |
 | `stat_scan` | `adapters/stat_scan.py` | | | | none of its own |
 | `careful_scan` | `adapters/careful_scan.py` | | | | none of its own |
 | `riskloc` port | `adapters/riskloc.py` | | | | `test_riskloc` |

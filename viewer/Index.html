@@ -60,7 +60,6 @@
       <label><input type="checkbox" id="f-variance"> high variance</label>
       <label><input type="checkbox" id="f-outlier"> outliers</label>
       <label><input type="checkbox" id="f-limit"> limit hits</label>
-      <label><input type="checkbox" id="f-flagged"> transcript flagged</label>
       <label><input type="checkbox" id="f-nearmiss"> near misses</label>
       <input type="search" id="f-text" placeholder="task id or text">
     </div>
@@ -113,7 +112,6 @@ function flags(r) {
   if (truthy(r.high_variance)) out.push('variance');
   if (r.outlier) out.push('outlier: ' + r.outlier);
   if (truthy(r.limit_hit)) out.push('limit');
-  if (truthy(r.transcript_flagged)) out.push('transcript');
   if (Number(r.near_miss) > 0) out.push('near miss');
   if (Number(r.normalised) > 0) out.push('normalised');
   return out;
@@ -130,7 +128,6 @@ function filtered() {
     if (g('f-variance').checked && !truthy(r.high_variance)) return false;
     if (g('f-outlier').checked && !r.outlier) return false;
     if (g('f-limit').checked && !truthy(r.limit_hit)) return false;
-    if (g('f-flagged').checked && !truthy(r.transcript_flagged)) return false;
     if (g('f-nearmiss').checked && !(Number(r.near_miss) > 0)) return false;
     if (text && (r.task_id + ' ' + r.subtype + ' ' + r.outcome + ' ' + r.system).toLowerCase().indexOf(text) === -1) return false;
     return true;
@@ -183,7 +180,7 @@ function route() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  ['f-system', 'f-split', 'f-family', 'f-failure', 'f-variance', 'f-outlier', 'f-limit', 'f-flagged',
+  ['f-system', 'f-split', 'f-family', 'f-failure', 'f-variance', 'f-outlier', 'f-limit',
    'f-nearmiss', 'f-text'].forEach(function (id) {
     document.getElementById(id).addEventListener('input', renderList);
   });

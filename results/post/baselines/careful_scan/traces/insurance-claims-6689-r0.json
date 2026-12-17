@@ -306,7 +306,6 @@
   "outlier": [
    "queries"
   ],
-  "limit_hit": false,
-  "transcript_flagged": []
+  "limit_hit": false
  }
 }

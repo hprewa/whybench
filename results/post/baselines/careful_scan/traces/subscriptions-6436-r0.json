@@ -247,7 +247,6 @@
   "failure": false,
   "high_variance": false,
   "outlier": [],
-  "limit_hit": false,
-  "transcript_flagged": []
+  "limit_hit": false
  }
 }
