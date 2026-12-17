@@ -93,7 +93,7 @@ class ModelRun(unittest.TestCase):
             with self.assertRaises(modelrun.ModelRunError):
                 self.go()
         s = self.go()
-        self.assertIn("| frozen |", (self.results / "dev" / "LEADERBOARD.md").read_text())
+        self.assertIn("| frozen v2 |", (self.results / "dev" / "LEADERBOARD.md").read_text())
         self.assertTrue(Path(s["run_dir"]).exists())
 
     def test_task_set_must_match_the_pin(self):
