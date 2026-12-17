@@ -93,8 +93,24 @@ class ModelRun(unittest.TestCase):
             with self.assertRaises(modelrun.ModelRunError):
                 self.go()
         s = self.go()
-        self.assertIn("| frozen |", (self.results / "dev" / "LEADERBOARD.md").read_text())
+        self.assertIn("| frozen v2 |", (self.results / "dev" / "LEADERBOARD.md").read_text())
         self.assertTrue(Path(s["run_dir"]).exists())
+
+    def test_variance_run_answers_the_subset_three_times(self):
+        from whybench import audit
+        with self.assertRaises(modelrun.ModelRunError):
+            self.go(variance=True)
+        self.go()
+        _, subset = audit.write_variance_subset(self.root / "tasks", "dev", self.results)
+        s = self.go(variance=True)
+        out = Path(s["run_dir"])
+        self.assertEqual(out.name, "model_sql-gemini-fake-medium-variance")
+        record = json.loads((out / "run.json").read_text())
+        self.assertEqual((record["n_tasks"], record["repeats"]), (subset["n_tasks"], 3))
+        board = (self.results / "dev" / "LEADERBOARD.md").read_text()
+        variance = board.split("## Variance", 1)[1].split("## Baselines", 1)[0]
+        self.assertIn("model_sql-gemini-fake-medium-variance", variance)
+        self.assertIn("| 0%, 0%, 0% | 0%, 0%, 0% |", variance)   # the fake never names a cause
 
     def test_task_set_must_match_the_pin(self):
         pin = self.results / "dev" / "TASKSET.json"
