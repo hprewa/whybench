@@ -25,7 +25,9 @@ SKIP_DIRS = {"node_modules", ".git", "__pycache__", "site-packages", ".venv", "v
 TEXT_SUFFIXES = {"", ".txt", ".md", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".py", ".env",
                  ".ini", ".cfg", ".log", ".csv", ".sh", ".ps1", ".bat"}
 MAX_TEXT_BYTES = 1_000_000
-ANSWER_FILES = {"answers.jsonl", "dropped.jsonl", "results.json", "comparison.md", "TASKSET.json"}
+ANSWER_FILES = {"answers.jsonl", "dropped.jsonl", "results.json", "comparison.md", "TASKSET.json",
+                "summary.csv", "near_misses.jsonl", "viewer_summary.csv", "VARIANCE_SUBSET.json",
+                "RELABELS.json"}
 
 # Where each product keeps its settings and conversation history, relative to the home folder.
 HISTORY = {
