@@ -20,7 +20,7 @@ from .. import canary
 from ..rules import RULES
 
 BUILTIN = ("always_nothing", "biggest_contributor", "stat_scan", "careful_scan", "riskloc", "riskloc_detect", "model_sql")
-PRODUCT_SYSTEMS = ("claude_code", "codex", "gemini_cli")   # agent products, in adapters/products
+PRODUCT_SYSTEMS = ("claude_code", "codex", "gemini_cli", "antigravity")   # agent products, in adapters/products
 
 
 class LimitExceeded(Exception):

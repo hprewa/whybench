@@ -94,7 +94,7 @@ def setup(names=None, runner=None, plan=None, confirm=False, login=True, rebuild
         p = PRODUCTS[product]
         _say(f"\n== {p['label']}")
         if runner == "local" and not shutil.which(p["bin"]) and not os.environ.get("WHYBENCH_PRODUCT_BIN"):
-            raise ProductError(f"{p['label']} isn't installed: run `npm install -g {p['npm']}`, "
+            raise ProductError(f"{p['label']} isn't installed: install it with {p['install']}, "
                                f"then `whybench products setup {product}`.")
         home = core.runner_home(product)
         home.mkdir(parents=True, exist_ok=True)
@@ -322,7 +322,12 @@ def status(runs_root="runs"):
                          else "stopped: " + rec["stopped_early"] if rec.get("stopped_early")
                          else "done" if rec.get("finished") and rec["tasks_run"] >= rec["n_tasks"]
                          else "running or interrupted")
-                lines.append(f"  {stage}: {rec['tasks_run']}/{rec['n_tasks']} tasks, {state}")
+                answers = rj.parent / "answers.jsonl"
+                unparsed = sum((json.loads(line).get("info") or {}).get("status") == "unparsed"
+                               for line in answers.read_text(encoding="utf-8").splitlines()
+                               if line.strip()) if answers.exists() else 0
+                lines.append(f"  {stage}: {rec['tasks_run']}/{rec['n_tasks']} tasks, {state}"
+                             + (f"; {unparsed} replies could not be read" if unparsed else ""))
                 if rec.get("pauses"):
                     lines.append(f"    usage-cap pauses: {rec['pauses']}, rate-limit retries: "
                                  f"{rec.get('retries', 0)}")
