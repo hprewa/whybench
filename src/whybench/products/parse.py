@@ -147,3 +147,60 @@ def extract_answer(text):
     if answer["verdict"] == "cannot_tell" and form.get("reason"):
         answer["reason"] = form["reason"]
     return answer
+
+
+ANTIGRAVITY_TEXT_KEYS = ("result", "response", "text", "output", "content", "message")
+ANTIGRAVITY_TOKEN_KEYS = {
+    "input_tokens": ("input_tokens", "inputTokens", "prompt_tokens", "promptTokenCount"),
+    "cached_input_tokens": ("cached_input_tokens", "cachedTokens", "cached_content_token_count",
+                            "cachedContentTokenCount"),
+    "output_tokens": ("output_tokens", "outputTokens", "completion_tokens", "candidatesTokenCount"),
+}
+
+
+def antigravity(stdout, stderr):
+    """Antigravity CLI `-p --output-format stream-json`: `init`, `step_update` and `result` events.
+
+    The event names are in the CLI's changelog; the fields inside them are not documented
+    where we could read them, so the reply is taken from the usual field names. Check this
+    against real transcripts after the first run.
+    """
+    events = lines(stdout)
+    results = [e for e in events if e.get("type") == "result"]
+    if not results:
+        raise ParseError(f"Antigravity CLI gave no result: {(stderr or stdout)[-300:]}")
+    res = results[-1]
+    status = str(res.get("status") or "").lower()
+    text = None
+    for key in ANTIGRAVITY_TEXT_KEYS:
+        value = res.get(key)
+        if isinstance(value, str) and value.strip():
+            text = value
+            break
+        if isinstance(value, dict):
+            text = next((value[k] for k in ANTIGRAVITY_TEXT_KEYS if isinstance(value.get(k), str)), None)
+            if text:
+                break
+    if text is None:
+        # No reply in the result: the last thing any step said that holds an answer.
+        said = [v for e in events if e.get("type") == "step_update"
+                for k in ("text", "content", "response") for v in _find(e, k)
+                if isinstance(v, str) and "verdict" in v]
+        text = said[-1] if said else None
+    if not text:
+        if status == "error" or res.get("error"):
+            raise ParseError(f"Antigravity CLI: {str(res.get('error') or status)[:300]}")
+        raise ParseError(f"Antigravity CLI gave no reply: {(stderr or stdout)[-300:]}")
+    usage = {}
+    for name, keys in ANTIGRAVITY_TOKEN_KEYS.items():
+        values = [v for k in keys for v in _find(res, k) if isinstance(v, int)]
+        if values:
+            usage[name] = sum(values)
+    models = sorted({m for e in events if e.get("type") in ("init", "result")
+                     for k in ("model", "model_id", "modelId") for m in _find(e, k)
+                     if isinstance(m, str) and m})
+    info = {"models": models}
+    for key in ("finished_reason", "denied_actions", "conversation_id"):
+        if res.get(key):
+            info[key] = res[key]
+    return text, usage, info

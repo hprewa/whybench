@@ -1,0 +1,4 @@
+{"type":"init","conversation_id":"a-1","model":"gemini-fake-agy"}
+{"type":"step_update","step_type":"run_command","tool_name":"run_command","status":"done","input":{"command":"python3 sql.py \"SELECT COUNT(*) FROM sqlite_master\""}}
+{"type":"step_update","step_type":"planner_response","status":"done","text":"__REPLY__"}
+{"type":"result","status":"SUCCESS","conversation_id":"a-1","result":"__REPLY__","usage":{"input_tokens":700,"output_tokens":40},"denied_actions":[]}
