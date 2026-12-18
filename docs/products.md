@@ -34,4 +34,5 @@ when to run again; a paused task is not a failure.
 **Results** go in their own leaderboard section, "Agent products (subscription plans)", never
 ranked with API model runs. Each product adds its own built-in system prompt.
 
-Before the first run, go through the [owner checklist](products-owner.md).
+Before the first run, go through the [owner checklist](products-owner.md). For a first Claude Code
+run step by step, see the [runbook](runbook-claude-code.md).
